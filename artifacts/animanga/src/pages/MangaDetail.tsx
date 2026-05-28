@@ -1,118 +1,208 @@
 import { useParams, Link } from "wouter";
-import { 
-  useGetMangaById, 
-  useGetMangaChapters,
-} from "@workspace/api-client-react";
-import { Star, Bookmark as BookmarkIcon, BookOpen } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { useGetMangaById, useGetMangaChapters } from "@workspace/api-client-react";
+import { Star, BookmarkPlus, BookmarkCheck, BookOpen, Clock } from "lucide-react";
+import { DetailSkeleton } from "@/components/shared/Loaders";
+import { motion } from "framer-motion";
+import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { useToast } from "@/components/shared/Toast";
+import { useContinueReading } from "@/hooks/useContinueWatching";
 
 export function MangaDetail() {
   const { id } = useParams<{ id: string }>();
-  
+
   const { data: manga, isLoading } = useGetMangaById(id || "");
   const { data: chaptersData, isLoading: isLoadingChapters } = useGetMangaChapters(id || "");
 
-  if (isLoading) {
-    return (
-      <div className="w-full flex flex-col p-4 md:p-8 max-w-7xl mx-auto gap-8">
-        <div className="flex flex-col md:flex-row gap-8">
-          <Skeleton className="w-48 h-72 md:w-64 md:h-96 rounded-xl flex-shrink-0" />
-          <div className="flex flex-col gap-4 w-full pt-8">
-            <Skeleton className="h-10 w-3/4" />
-            <Skeleton className="h-6 w-1/2" />
-            <Skeleton className="h-24 w-full" />
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const [bookmarks, setBookmarks] = useLocalStorage<Array<{ id: string; contentId: string; contentType: string; title: string; coverImage: string }>>(
+    "animanga_bookmarks",
+    [],
+  );
+  const { getProgress } = useContinueReading();
+  const { toast } = useToast();
 
-  if (!manga) return <div className="p-8 text-center">Manga not found</div>;
+  const isBookmarked = bookmarks.some((b) => b.contentId === id && b.contentType === "manga");
+  const continueProgress = id ? getProgress(id) : null;
+
+  const toggleBookmark = () => {
+    if (isBookmarked) {
+      setBookmarks((prev) => prev.filter((b) => !(b.contentId === id && b.contentType === "manga")));
+      toast("Removed from saved list", "info");
+    } else {
+      setBookmarks((prev) => [
+        ...prev,
+        {
+          id: `manga-${id}`,
+          contentId: id || "",
+          contentType: "manga",
+          title: manga?.title || "",
+          coverImage: manga?.coverImage || "",
+        },
+      ]);
+      toast("Added to saved list", "success");
+    }
+  };
+
+  if (isLoading) return <DetailSkeleton />;
+  if (!manga) return <div className="p-8 text-center text-muted-foreground">Manga not found.</div>;
+
+  const chapters = chaptersData?.data || [];
+  const firstChapter = chapters[0];
+  const readHref = continueProgress
+    ? `/read/${id}/${continueProgress.chapterId}`
+    : firstChapter
+    ? `/read/${id}/${firstChapter.id}`
+    : null;
+  const readLabel = continueProgress
+    ? `Continue Ch. ${continueProgress.chapterNumber}`
+    : "Start Reading";
 
   return (
-    <div className="w-full pb-16 pt-8">
-      <div className="px-4 md:px-8 max-w-7xl mx-auto w-full">
-        <div className="flex flex-col md:flex-row gap-6 md:gap-8">
-          {/* Cover */}
-          <div className="w-48 md:w-64 flex-shrink-0 mx-auto md:mx-0">
-            <img 
-              src={manga.coverImage} 
-              alt={manga.title} 
-              className="w-full rounded-xl shadow-2xl border border-border"
-            />
-            
-            <div className="mt-4 flex flex-col gap-2">
-              {chaptersData?.data && chaptersData.data.length > 0 && (
-                <Link href={`/read/${manga.id}/${chaptersData.data[0].id}`}>
-                  <button className="w-full flex items-center justify-center gap-2 bg-accent hover:bg-accent/90 text-white py-3 rounded-lg font-bold transition-colors shadow-[0_0_20px_rgba(219,39,119,0.3)]">
-                    <BookOpen className="w-5 h-5" /> Start Reading
+    <div className="w-full pb-16">
+      {/* ── Banner ── */}
+      <div className="w-full h-[36vh] md:h-[48vh] relative overflow-hidden">
+        <img
+          src={manga.coverImage}
+          alt={manga.title}
+          className="w-full h-full object-cover opacity-20 blur-[2px] scale-105"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/75 to-transparent" />
+      </div>
+
+      <div className="px-4 md:px-8 max-w-7xl mx-auto w-full -mt-32 md:-mt-40 relative z-10">
+        <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-start">
+          {/* ── Cover ── */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="w-40 md:w-56 shrink-0 mx-auto md:mx-0"
+          >
+            <div className="rounded-2xl overflow-hidden border-2 border-secondary/25 shadow-2xl">
+              <img src={manga.coverImage} alt={manga.title} className="w-full aspect-poster object-cover" />
+            </div>
+
+            <div className="mt-4 flex flex-col gap-2.5">
+              {readHref && (
+                <Link href={readHref}>
+                  <button className="w-full flex items-center justify-center gap-2 btn-primary py-3 rounded-xl font-bold text-sm shadow-lg">
+                    <BookOpen className="w-4 h-4" /> {readLabel}
                   </button>
                 </Link>
               )}
-              <button className="w-full flex items-center justify-center gap-2 bg-card hover:bg-muted border border-border text-foreground py-3 rounded-lg font-bold transition-colors">
-                <BookmarkIcon className="w-5 h-5" /> Save to List
+              <button
+                onClick={toggleBookmark}
+                className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm border transition-all ${
+                  isBookmarked
+                    ? "bg-primary/10 border-primary/30 text-primary"
+                    : "bg-card border-border/60 text-muted-foreground hover:border-primary/30 hover:text-foreground"
+                }`}
+              >
+                {isBookmarked ? (
+                  <><BookmarkCheck className="w-4 h-4" /> Saved</>
+                ) : (
+                  <><BookmarkPlus className="w-4 h-4" /> Save</>
+                )}
               </button>
             </div>
-          </div>
+          </motion.div>
 
-          {/* Info */}
-          <div className="flex flex-col flex-1">
-            <div className="flex flex-wrap items-center gap-3 mb-2 text-sm text-muted-foreground">
-              {manga.type && <span className="bg-accent/20 text-accent border border-accent/30 px-2 py-1 rounded-md uppercase font-bold text-xs">{manga.type}</span>}
-              {manga.status && <span className="text-muted-foreground">{manga.status}</span>}
-              {manga.score && <span className="flex items-center gap-1 text-yellow-400 font-bold"><Star className="w-4 h-4 fill-current" /> {manga.score}</span>}
+          {/* ── Info ── */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.1 }}
+            className="flex flex-col flex-1 pt-0 md:pt-16"
+          >
+            <div className="flex flex-wrap items-center gap-2 mb-3">
+              {manga.type && (
+                <span className="bg-secondary/10 text-secondary border border-secondary/25 px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wide">
+                  {manga.type}
+                </span>
+              )}
+              {manga.status && (
+                <span className="text-xs text-muted-foreground">{manga.status}</span>
+              )}
+              {manga.score && (
+                <span className="flex items-center gap-1 text-yellow-400 font-bold text-xs">
+                  <Star className="w-3.5 h-3.5 fill-current" /> {manga.score}
+                </span>
+              )}
+              {manga.latestChapter && (
+                <span className="flex items-center gap-1 text-xs text-primary/70">
+                  <BookOpen className="w-3 h-3" /> Ch. {manga.latestChapter}
+                </span>
+              )}
             </div>
 
-            <h1 className="text-3xl md:text-5xl font-black mb-4 leading-tight text-gradient-primary">
+            <h1 className="text-2xl md:text-5xl font-display font-black leading-tight mb-4 text-gradient-green">
               {manga.title}
             </h1>
 
-            <div className="flex flex-wrap gap-2 mb-6">
-              {manga.genres?.map(g => (
-                <span key={g} className="bg-secondary/10 text-secondary border border-secondary/20 px-3 py-1 rounded-full text-sm font-medium">
+            <div className="flex flex-wrap gap-2 mb-5">
+              {manga.genres?.map((g) => (
+                <span key={g} className="bg-secondary/8 text-secondary/80 border border-secondary/15 px-3 py-1 rounded-full text-xs font-medium">
                   {g}
                 </span>
               ))}
             </div>
 
-            <div className="bg-card/50 p-4 md:p-6 rounded-xl border border-border shadow-inner">
-              <h3 className="text-xl font-bold mb-3">Synopsis</h3>
-              <p className="text-gray-300 leading-relaxed text-sm md:text-base">
+            <div className="glass rounded-2xl p-4 md:p-6">
+              <h3 className="text-base font-bold mb-3">Synopsis</h3>
+              <p className="text-muted-foreground leading-relaxed text-sm">
                 {manga.description || "No synopsis available."}
               </p>
             </div>
-          </div>
+          </motion.div>
         </div>
 
-        {/* Chapters */}
+        {/* ── Chapter list ── */}
         <div className="mt-12">
-          <div className="flex items-center justify-between mb-6 border-b border-border pb-4">
-            <h2 className="text-2xl font-bold flex items-center gap-2">
-              <BookOpen className="w-6 h-6 text-accent" /> 
-              Chapters
+          <div className="flex items-center justify-between mb-5 border-b border-border/40 pb-4">
+            <h2 className="text-xl font-display font-bold flex items-center gap-2">
+              <BookOpen className="w-5 h-5 text-secondary" /> Chapters
             </h2>
-            <span className="text-muted-foreground">{chaptersData?.data?.length || 0} Available</span>
+            <span className="text-sm text-muted-foreground">{chapters.length} available</span>
           </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
             {isLoadingChapters ? (
-              Array(12).fill(0).map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)
-            ) : chaptersData?.data && chaptersData.data.length > 0 ? (
-              chaptersData.data.map(chapter => (
-                <Link key={chapter.id} href={`/read/${manga.id}/${chapter.id}`}>
-                  <div className="flex flex-col p-4 bg-card border border-border rounded-lg hover:border-accent/50 hover:bg-accent/5 transition-all cursor-pointer group">
-                    <h4 className="font-bold group-hover:text-accent transition-colors">
-                      Chapter {chapter.chapter}
-                    </h4>
-                    <div className="flex justify-between items-center mt-1 text-xs text-muted-foreground">
-                      <span className="line-clamp-1 flex-1">{chapter.title || "No title"}</span>
-                      {chapter.publishedAt && <span>{new Date(chapter.publishedAt).toLocaleDateString()}</span>}
-                    </div>
-                  </div>
-                </Link>
+              Array.from({ length: 12 }).map((_, i) => (
+                <div key={i} className="h-16 skeleton-green rounded-xl" />
               ))
+            ) : chapters.length > 0 ? (
+              chapters.map((chapter) => {
+                const isCurrent = continueProgress?.chapterId === chapter.id;
+                return (
+                  <Link key={chapter.id} href={`/read/${manga.id}/${chapter.id}`}>
+                    <div
+                      className={`flex items-center justify-between p-4 glass rounded-xl border transition-all cursor-pointer group ${
+                        isCurrent
+                          ? "border-primary/40 bg-primary/5"
+                          : "border-border/40 hover:border-secondary/30 hover:bg-secondary/4"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <h4 className={`font-bold text-sm group-hover:text-secondary transition-colors ${isCurrent ? "text-primary" : ""}`}>
+                          Chapter {chapter.chapter}
+                          {isCurrent && <span className="ml-2 text-[10px] text-primary font-black">← CURRENT</span>}
+                        </h4>
+                        <div className="flex justify-between items-center mt-0.5 text-xs text-muted-foreground gap-2">
+                          <span className="truncate">{chapter.title || "No title"}</span>
+                          {chapter.publishedAt && (
+                            <span className="flex items-center gap-1 shrink-0">
+                              <Clock className="w-2.5 h-2.5" />
+                              {new Date(chapter.publishedAt).toLocaleDateString()}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <BookOpen className="w-4 h-4 text-muted-foreground group-hover:text-secondary transition-colors ml-3 shrink-0" />
+                    </div>
+                  </Link>
+                );
+              })
             ) : (
-              <div className="col-span-full text-center p-8 bg-card border border-border rounded-lg text-muted-foreground">
+              <div className="col-span-full text-center p-8 glass border border-border/40 rounded-xl text-muted-foreground text-sm">
                 No chapters found.
               </div>
             )}

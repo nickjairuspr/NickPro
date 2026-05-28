@@ -1,70 +1,127 @@
 # AniManga Hub
 
-A unified anime + manga streaming/reading platform that merges anime browsing (via MyAnimeList data) and manga reading (via MangaDex) into a single dark-themed, cinematic experience.
+A unified anime + manga streaming/reading platform with a cinematic dark green/neon UI. Combines Jikan (MyAnimeList) for anime and MangaDex for manga into one seamless experience.
 
-## Run & Operate
+## Run & Operate (Development)
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `SESSION_SECRET` — session secret for Express
+```bash
+# Install all dependencies
+pnpm install
+
+# Development — runs both API server and frontend via Replit workflows
+# Start API server (port 8080)
+pnpm --filter @workspace/api-server run dev
+# Start frontend (port 18922)
+pnpm --filter @workspace/animanga run dev
+
+# Typecheck
+pnpm run typecheck
+
+# Regenerate API hooks from OpenAPI spec
+pnpm --filter @workspace/api-spec run codegen
+```
+
+## Production Build (VPS)
+
+```bash
+# Install
+npm install          # or: pnpm install
+
+# Production Build
+npm run build        # builds API server (esbuild) + frontend (vite)
+
+# Start Production  (serves API on :8080, static files need a web server)
+npm start
+
+# PM2 (recommended for VPS)
+pm2 start ecosystem.config.cjs --env production
+pm2 save
+pm2 startup
+```
+
+## VPS Deployment
+
+Files included:
+- `ecosystem.config.cjs` — PM2 process config (API server + static file server)
+- `nginx.conf` — Production nginx reverse proxy config (HTTPS, rate limiting, CSP for embeds)
+- `.env.example` — Environment variable template
+
+```bash
+# 1. Clone repo and install deps
+git clone <your-repo> /var/www/animanga
+cd /var/www/animanga && pnpm install
+
+# 2. Copy and fill env vars
+cp .env.example .env && nano .env
+
+# 3. Build for production
+pnpm --filter @workspace/api-server run build
+pnpm --filter @workspace/animanga run build
+
+# 4. Install serve (static files)
+npm install -g serve pm2
+
+# 5. Start with PM2
+pm2 start ecosystem.config.cjs
+pm2 save && pm2 startup
+
+# 6. Setup nginx
+sudo cp nginx.conf /etc/nginx/sites-available/animanga
+sudo ln -s /etc/nginx/sites-available/animanga /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+
+# 7. SSL with certbot
+sudo certbot --nginx -d your-domain.com
+```
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
-- Frontend: React + Vite + TailwindCSS + Framer Motion + Wouter
-- API: Express 5
-- Validation: Zod (`zod/v4`)
-- API codegen: Orval (from OpenAPI spec at `lib/api-spec/openapi.yaml`)
-- Build: esbuild (CJS bundle)
+- **Frontend**: React + Vite + TailwindCSS v4 + Framer Motion + Wouter
+- **API**: Express 5 + Pino logging
+- **API codegen**: Orval (from OpenAPI spec at `lib/api-spec/openapi.yaml`)
+- **Build**: esbuild (API), Vite (frontend)
 
 ## Where things live
 
-- `artifacts/animanga/` — React+Vite frontend (port 18922, served at `/`)
-- `artifacts/api-server/` — Express API server (port 8080, served at `/api`)
-- `lib/api-spec/openapi.yaml` — OpenAPI spec (source of truth for all endpoints)
-- `lib/api-client-react/` — Auto-generated React Query hooks (from Orval)
+- `artifacts/animanga/` — React+Vite frontend (port 18922, path `/`)
+- `artifacts/api-server/` — Express API server (port 8080, path `/api`)
+- `lib/api-spec/openapi.yaml` — OpenAPI spec (source of truth)
+- `lib/api-client-react/` — Auto-generated React Query hooks (Orval)
 - `artifacts/api-server/src/routes/` — All backend routes
+- `ecosystem.config.cjs` — PM2 config for VPS
+- `nginx.conf` — Nginx reverse proxy config
+- `.env.example` — Environment variable template
 
-## Architecture decisions
+## Architecture
 
-- **No database** — Bookmarks are in-memory (Map) on the API server. A DB can be added later if persistence is needed.
-- **API proxy pattern** — The Express backend proxies Jikan (Jikan v4, free MyAnimeList wrapper) and MangaDex APIs, normalizing their response shapes to a unified format.
-- **Image proxy** — MangaDex cover images are proxied through `/api/image-proxy` to bypass hotlink protection; allowlist is enforced server-side.
-- **Contract-first** — All endpoints are defined in OpenAPI first; React Query hooks and Zod schemas are generated from that spec via `pnpm --filter @workspace/api-spec run codegen`.
-- **Streaming embeds** — Anime episodes use iframe embeds (2embed.cc) rather than direct video hosting.
-
-## Product
-
-- **Home page**: Cinematic hero banner showing #1 trending anime + horizontal scroll carousels for trending anime, popular manga, and recently updated anime
-- **Anime catalog**: Browse trending and all-time popular anime with score/genre badges
-- **Anime detail**: Synopsis, genres, episode list, character cast, Watch Now button
-- **Watch page**: Embedded anime player with episode sidebar and multiple embed sources
-- **Manga catalog**: Browse trending and popular manga/manhwa/manhua
-- **Manga detail**: Chapter list with chapter metadata
-- **Read page**: Vertical-scroll manga reader with navigation bars and chapter sidebar
-- **Search**: Unified live search across both anime and manga with type filters
-- **Bookmarks**: Save and manage both anime and manga items
+- **No database** — Bookmarks/watch history stored in browser localStorage. In-memory bookmarks on API for SSR future use.
+- **API proxy** — Express proxies Jikan (anime) + MangaDex (manga), normalizing responses.
+- **Image proxy** — `/api/image-proxy?url=...` bypasses MangaDex hotlink protection.
+- **Contract-first** — OpenAPI spec → Orval codegen → React Query hooks + Zod schemas.
+- **Stream embeds** — Anime watch page uses iframe embeds (vidsrc.to, vidsrc.me, 2embed). These are blocked in Replit preview (CSP/sandbox) but work on your own domain.
+- **Continue watching** — localStorage-based; hooks in `src/hooks/useContinueWatching.ts`.
 
 ## External APIs
 
-- Jikan API: `https://api.jikan.moe/v4` — free, no key needed (MyAnimeList data)
-- MangaDex API: `https://api.mangadex.org` — free, no key needed
-- Anime embeds: `https://www.2embed.cc/embed/{animeId}`
+- Jikan API: `https://api.jikan.moe/v4` — free, no key (MyAnimeList data, rate-limited: 3 req/s)
+- MangaDex API: `https://api.mangadex.org` — free, no key
+- Anime stream embeds: `https://vidsrc.to`, `https://vidsrc.me`, `https://www.2embed.cc`
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Dark green / neon green aesthetic (no light mode)
+- Will host on own VPS + domain — not Replit deployment
+- Stream embeds work on custom domain, not in Replit preview
 
 ## Gotchas
 
-- Run `pnpm --filter @workspace/api-spec run codegen` after editing `openapi.yaml`
-- Do not add query params to endpoints that also have path params in the OpenAPI spec (Orval collision issue)
-- MangaDex covers require the image proxy — use `/api/image-proxy?url=...` for all MangaDex image URLs
-- Jikan API has rate limits (3 req/sec, 60/min) — avoid hammering it during development
+- Jikan rate limit: 3 req/s, 60/min. Don't hammer it during dev.
+- Run `pnpm --filter @workspace/api-spec run codegen` after editing `openapi.yaml`.
+- Stream iframes are blocked in Replit preview iframe sandbox. Works on own domain.
+- MangaDex covers load via `/api/image-proxy` to bypass hotlink protection.
+- `pnpm run build` requires `PORT` + `BASE_PATH` env vars — use typecheck instead.
 
 ## Pointers
 
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- See `pnpm-workspace` skill for monorepo structure and TypeScript setup.

@@ -1,10 +1,9 @@
 import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ToastProvider } from "@/components/shared/Toast";
 import NotFound from "@/pages/not-found";
 
-// Placeholders for now, will create next
 import { Home } from "./pages/Home";
 import { AnimeBrowse } from "./pages/AnimeBrowse";
 import { MangaBrowse } from "./pages/MangaBrowse";
@@ -16,7 +15,15 @@ import { Search } from "./pages/Search";
 import { Bookmarks } from "./pages/Bookmarks";
 import { Layout } from "./components/layout/Layout";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5 * 60 * 1000,
+      retry: 2,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 function Router() {
   return (
@@ -43,10 +50,11 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <Router />
-        </WouterRouter>
-        <Toaster />
+        <ToastProvider>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+            <Router />
+          </WouterRouter>
+        </ToastProvider>
       </TooltipProvider>
     </QueryClientProvider>
   );

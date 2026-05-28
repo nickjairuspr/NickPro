@@ -1,196 +1,271 @@
 import { useParams, Link } from "wouter";
-import { 
-  useGetAnimeById, 
-  useGetAnimeEpisodes, 
+import {
+  useGetAnimeById,
+  useGetAnimeEpisodes,
   useGetAnimeCharacters,
   getGetAnimeByIdQueryKey,
   getGetAnimeEpisodesQueryKey,
-  getGetAnimeCharactersQueryKey
+  getGetAnimeCharactersQueryKey,
 } from "@workspace/api-client-react";
-import { Star, Play, Bookmark as BookmarkIcon, Users, Calendar, Video, Clock } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Star, Play, BookmarkPlus, BookmarkCheck, Users, Calendar, Video, Clock, CheckCircle } from "lucide-react";
+import { DetailSkeleton } from "@/components/shared/Loaders";
+import { motion } from "framer-motion";
+import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { useToast } from "@/components/shared/Toast";
+import { useContinueWatching } from "@/hooks/useContinueWatching";
 
 export function AnimeDetail() {
   const { id } = useParams<{ id: string }>();
   const animeId = parseInt(id || "0", 10);
-  
-  const { data: anime, isLoading } = useGetAnimeById(animeId, { 
-    query: { enabled: !!animeId, queryKey: getGetAnimeByIdQueryKey(animeId) } 
+
+  const { data: anime, isLoading } = useGetAnimeById(animeId, {
+    query: { enabled: !!animeId, queryKey: getGetAnimeByIdQueryKey(animeId) },
   });
-  
-  const { data: episodesData, isLoading: isLoadingEpisodes } = useGetAnimeEpisodes(animeId, { 
-    query: { enabled: !!animeId, queryKey: getGetAnimeEpisodesQueryKey(animeId) } 
+  const { data: episodesData, isLoading: isLoadingEpisodes } = useGetAnimeEpisodes(animeId, {
+    query: { enabled: !!animeId, queryKey: getGetAnimeEpisodesQueryKey(animeId) },
   });
-  
-  const { data: charsData, isLoading: isLoadingChars } = useGetAnimeCharacters(animeId, { 
-    query: { enabled: !!animeId, queryKey: getGetAnimeCharactersQueryKey(animeId) } 
+  const { data: charsData } = useGetAnimeCharacters(animeId, {
+    query: { enabled: !!animeId, queryKey: getGetAnimeCharactersQueryKey(animeId) },
   });
 
-  if (isLoading) {
-    return (
-      <div className="w-full flex flex-col">
-        <Skeleton className="w-full h-[40vh] md:h-[60vh] rounded-none" />
-        <div className="p-4 md:p-8 max-w-7xl mx-auto w-full -mt-20 relative z-10 flex flex-col md:flex-row gap-8">
-          <Skeleton className="w-48 h-72 md:w-64 md:h-96 rounded-xl flex-shrink-0" />
-          <div className="flex flex-col gap-4 w-full pt-16 md:pt-24">
-            <Skeleton className="h-10 w-3/4" />
-            <Skeleton className="h-6 w-1/2" />
-            <Skeleton className="h-24 w-full" />
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const [bookmarks, setBookmarks] = useLocalStorage<Array<{ id: string; contentId: string; contentType: string; title: string; coverImage: string }>>(
+    "animanga_bookmarks",
+    [],
+  );
+  const { getProgress } = useContinueWatching();
+  const { toast } = useToast();
 
-  if (!anime) return <div className="p-8 text-center">Anime not found</div>;
+  const isBookmarked = bookmarks.some((b) => b.contentId === String(animeId) && b.contentType === "anime");
+  const continueProgress = getProgress(animeId);
+
+  const toggleBookmark = () => {
+    if (isBookmarked) {
+      setBookmarks((prev) => prev.filter((b) => !(b.contentId === String(animeId) && b.contentType === "anime")));
+      toast("Removed from saved list", "info");
+    } else {
+      setBookmarks((prev) => [
+        ...prev,
+        {
+          id: `anime-${animeId}`,
+          contentId: String(animeId),
+          contentType: "anime",
+          title: anime?.title_english || anime?.title || "",
+          coverImage: anime?.images?.jpg?.image_url || "",
+        },
+      ]);
+      toast("Added to saved list", "success");
+    }
+  };
+
+  if (isLoading) return <DetailSkeleton />;
+  if (!anime) return <div className="p-8 text-center text-muted-foreground">Anime not found.</div>;
 
   const imageUrl = anime.images?.jpg?.large_image_url || anime.images?.jpg?.image_url;
-  // Use a generic background if API doesn't provide one
-  const bgImage = anime.background || imageUrl;
+  const episodes = episodesData?.data || [];
+  const firstEpId = episodes[0]?.mal_id ?? 1;
+  const watchHref = continueProgress
+    ? `/watch/${animeId}/${continueProgress.episodeId}`
+    : `/watch/${animeId}/${firstEpId}`;
+  const watchLabel = continueProgress
+    ? `Continue Ep. ${continueProgress.episodeNumber}`
+    : "Watch Now";
 
   return (
     <div className="w-full pb-16">
-      {/* Banner */}
-      <div className="w-full h-[40vh] md:h-[50vh] relative overflow-hidden">
-        <img 
-          src={bgImage} 
-          alt={anime.title} 
-          className="w-full h-full object-cover opacity-30 blur-sm"
+      {/* ── Banner ── */}
+      <div className="w-full h-[38vh] md:h-[52vh] relative overflow-hidden">
+        <img
+          src={imageUrl}
+          alt={anime.title}
+          className="w-full h-full object-cover opacity-25 blur-[2px] scale-105"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/75 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-background/60 via-transparent to-transparent" />
       </div>
 
       <div className="px-4 md:px-8 max-w-7xl mx-auto w-full -mt-32 md:-mt-48 relative z-10">
-        <div className="flex flex-col md:flex-row gap-6 md:gap-8">
-          {/* Poster */}
-          <div className="w-48 md:w-64 flex-shrink-0 mx-auto md:mx-0">
-            <img 
-              src={imageUrl} 
-              alt={anime.title} 
-              className="w-full rounded-xl shadow-2xl border-4 border-background"
-            />
-            
-            <div className="mt-4 flex flex-col gap-2">
-              <Link href={`/watch/${anime.mal_id}/1`}>
-                <button className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white py-3 rounded-lg font-bold transition-colors">
-                  <Play className="w-5 h-5 fill-current" /> Watch Now
+        <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-start">
+          {/* ── Poster ── */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="w-40 md:w-56 shrink-0 mx-auto md:mx-0"
+          >
+            <div className="rounded-2xl overflow-hidden border-2 border-primary/20 shadow-2xl glow-green">
+              <img src={imageUrl} alt={anime.title} className="w-full aspect-poster object-cover" />
+            </div>
+
+            <div className="mt-4 flex flex-col gap-2.5">
+              <Link href={watchHref}>
+                <button className="w-full flex items-center justify-center gap-2 btn-primary py-3 rounded-xl font-bold text-sm shadow-lg">
+                  {continueProgress ? (
+                    <><CheckCircle className="w-4 h-4" /> {watchLabel}</>
+                  ) : (
+                    <><Play className="w-4 h-4 fill-current" /> {watchLabel}</>
+                  )}
                 </button>
               </Link>
-              <button className="w-full flex items-center justify-center gap-2 bg-card hover:bg-muted border border-border text-foreground py-3 rounded-lg font-bold transition-colors">
-                <BookmarkIcon className="w-5 h-5" /> Save to List
+              <button
+                onClick={toggleBookmark}
+                className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm border transition-all ${
+                  isBookmarked
+                    ? "bg-primary/10 border-primary/30 text-primary"
+                    : "bg-card border-border/60 text-muted-foreground hover:border-primary/30 hover:text-foreground"
+                }`}
+              >
+                {isBookmarked ? (
+                  <><BookmarkCheck className="w-4 h-4" /> Saved</>
+                ) : (
+                  <><BookmarkPlus className="w-4 h-4" /> Save</>
+                )}
               </button>
             </div>
-          </div>
+          </motion.div>
 
-          {/* Info */}
-          <div className="flex flex-col flex-1 pt-4 md:pt-16">
-            <div className="flex flex-wrap items-center gap-3 mb-2 text-sm text-muted-foreground">
-              {anime.type && <span className="bg-card px-2 py-1 rounded-md border border-border">{anime.type}</span>}
-              {anime.status && <span className="text-secondary">{anime.status}</span>}
-              {anime.year && <span className="flex items-center gap-1"><Calendar className="w-4 h-4" /> {anime.year}</span>}
-              {anime.score && <span className="flex items-center gap-1 text-yellow-400 font-bold"><Star className="w-4 h-4 fill-current" /> {anime.score}</span>}
-              {anime.episodes && <span className="flex items-center gap-1"><Video className="w-4 h-4" /> {anime.episodes} EPS</span>}
-              {anime.duration && <span className="flex items-center gap-1"><Clock className="w-4 h-4" /> {anime.duration}</span>}
+          {/* ── Info ── */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.1 }}
+            className="flex flex-col flex-1 pt-0 md:pt-20"
+          >
+            <div className="flex flex-wrap items-center gap-2 mb-3">
+              {anime.type && (
+                <span className="bg-card border border-border/60 px-2 py-1 rounded-md text-xs font-semibold text-muted-foreground">
+                  {anime.type}
+                </span>
+              )}
+              {anime.status && (
+                <span className={`px-2 py-1 rounded-md text-xs font-semibold ${
+                  anime.status === "Currently Airing"
+                    ? "bg-primary/10 border border-primary/25 text-primary"
+                    : "text-muted-foreground"
+                }`}>
+                  {anime.status}
+                </span>
+              )}
+              {anime.year && (
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <Calendar className="w-3 h-3" /> {anime.year}
+                </span>
+              )}
+              {anime.score && (
+                <span className="flex items-center gap-1 text-yellow-400 font-bold text-xs">
+                  <Star className="w-3.5 h-3.5 fill-current" /> {anime.score}
+                </span>
+              )}
+              {anime.episodes && (
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <Video className="w-3 h-3" /> {anime.episodes} eps
+                </span>
+              )}
+              {anime.duration && (
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <Clock className="w-3 h-3" /> {anime.duration}
+                </span>
+              )}
             </div>
 
-            <h1 className="text-3xl md:text-5xl font-black mb-2 leading-tight">
+            <h1 className="text-2xl md:text-5xl font-display font-black leading-tight mb-1 text-gradient-green">
               {anime.title_english || anime.title}
             </h1>
-            
             {anime.title_english && anime.title !== anime.title_english && (
-              <h2 className="text-lg text-muted-foreground mb-4 font-medium">
-                {anime.title}
-              </h2>
+              <p className="text-base text-muted-foreground mb-3 font-medium">{anime.title}</p>
             )}
 
-            <div className="flex flex-wrap gap-2 mb-6">
-              {anime.genres?.map(g => (
-                <span key={g.mal_id} className="bg-secondary/10 text-secondary border border-secondary/20 px-3 py-1 rounded-full text-sm font-medium">
+            <div className="flex flex-wrap gap-2 mb-5">
+              {anime.genres?.map((g) => (
+                <span key={g.mal_id} className="bg-primary/8 text-primary/80 border border-primary/15 px-3 py-1 rounded-full text-xs font-medium">
                   {g.name}
                 </span>
               ))}
             </div>
 
-            <div className="bg-card/50 p-4 md:p-6 rounded-xl border border-border">
-              <h3 className="text-xl font-bold mb-3">Synopsis</h3>
-              <p className="text-gray-300 leading-relaxed text-sm md:text-base">
+            <div className="glass rounded-2xl p-4 md:p-6">
+              <h3 className="text-base font-bold mb-3 text-foreground">Synopsis</h3>
+              <p className="text-muted-foreground leading-relaxed text-sm">
                 {anime.synopsis || "No synopsis available."}
               </p>
             </div>
-          </div>
+          </motion.div>
         </div>
 
-        {/* Content Tabs */}
+        {/* ── Episodes + Characters ── */}
         <div className="mt-12 grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Episodes */}
           <div className="lg:col-span-2">
-            <div className="flex items-center justify-between mb-6 border-b border-border pb-4">
-              <h2 className="text-2xl font-bold flex items-center gap-2">
-                <Video className="w-6 h-6 text-primary" /> 
-                Episodes
+            <div className="flex items-center justify-between mb-5 border-b border-border/40 pb-4">
+              <h2 className="text-xl font-display font-bold flex items-center gap-2">
+                <Video className="w-5 h-5 text-primary" /> Episodes
               </h2>
-              <span className="text-muted-foreground">{episodesData?.data?.length || 0} Total</span>
+              <span className="text-sm text-muted-foreground">{episodes.length} total</span>
             </div>
-            
-            <div className="space-y-2 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
+
+            <div className="space-y-2 max-h-[520px] overflow-y-auto custom-scrollbar pr-1">
               {isLoadingEpisodes ? (
-                Array(5).fill(0).map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)
-              ) : episodesData?.data && episodesData.data.length > 0 ? (
-                episodesData.data.map(ep => (
+                Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="h-14 skeleton-green rounded-xl" />
+                ))
+              ) : episodes.length > 0 ? (
+                episodes.map((ep) => (
                   <Link key={ep.mal_id} href={`/watch/${anime.mal_id}/${ep.mal_id}`}>
-                    <div className="flex items-center justify-between p-4 bg-card border border-border rounded-lg hover:border-primary/50 transition-colors cursor-pointer group">
+                    <div className="flex items-center justify-between p-3.5 glass rounded-xl border border-border/40 hover:border-primary/30 hover:bg-primary/4 transition-all cursor-pointer group">
                       <div className="flex items-center gap-4">
-                        <div className="text-xl font-black text-muted-foreground group-hover:text-primary transition-colors w-8 text-center">
-                          {ep.episode || ep.mal_id}
+                        <div className="text-xl font-black text-muted-foreground group-hover:text-primary transition-colors w-7 text-center">
+                          {ep.episode ?? ep.mal_id}
                         </div>
                         <div>
-                          <h4 className="font-semibold group-hover:text-primary transition-colors line-clamp-1">
+                          <p className="font-semibold text-sm group-hover:text-primary transition-colors line-clamp-1">
                             {ep.title || `Episode ${ep.episode}`}
-                          </h4>
-                          {ep.aired && <p className="text-xs text-muted-foreground">{new Date(ep.aired).toLocaleDateString()}</p>}
+                          </p>
+                          {ep.aired && (
+                            <p className="text-xs text-muted-foreground">
+                              {new Date(ep.aired).toLocaleDateString()}
+                            </p>
+                          )}
                         </div>
                       </div>
-                      <button className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center group-hover:bg-primary transition-colors">
-                        <Play className="w-4 h-4 text-primary group-hover:text-white fill-current" />
-                      </button>
+                      <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center group-hover:bg-primary transition-colors shrink-0">
+                        <Play className="w-3.5 h-3.5 text-primary group-hover:text-primary-foreground fill-current" />
+                      </div>
                     </div>
                   </Link>
                 ))
               ) : (
-                <div className="text-center p-8 bg-card border border-border rounded-lg text-muted-foreground">
-                  No episodes found.
+                <div className="text-center p-8 glass rounded-xl border border-border/40 text-muted-foreground text-sm">
+                  Episode list not available from API.
                 </div>
               )}
             </div>
           </div>
 
+          {/* Characters */}
           <div className="lg:col-span-1">
-            <div className="flex items-center mb-6 border-b border-border pb-4">
-              <h2 className="text-2xl font-bold flex items-center gap-2">
-                <Users className="w-6 h-6 text-secondary" /> 
-                Characters
+            <div className="flex items-center mb-5 border-b border-border/40 pb-4">
+              <h2 className="text-xl font-display font-bold flex items-center gap-2">
+                <Users className="w-5 h-5 text-secondary" /> Characters
               </h2>
             </div>
-            
-            <div className="grid grid-cols-1 gap-3">
-              {isLoadingChars ? (
-                Array(4).fill(0).map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-lg" />)
-              ) : charsData?.data ? (
-                charsData.data.slice(0, 8).map((char, i) => (
-                  <div key={i} className="flex gap-3 bg-card border border-border p-2 rounded-lg">
-                    <img 
-                      src={char.character?.images?.jpg?.image_url} 
-                      alt={char.character?.name}
-                      className="w-12 h-16 object-cover rounded-md"
-                    />
-                    <div className="flex flex-col justify-center">
-                      <p className="font-semibold text-sm leading-tight">{char.character?.name}</p>
-                      <p className="text-xs text-muted-foreground">{char.role}</p>
+
+            <div className="grid grid-cols-1 gap-2.5">
+              {charsData?.data
+                ? charsData.data.slice(0, 10).map((char, i) => (
+                    <div key={i} className="flex gap-3 glass border border-border/40 p-2.5 rounded-xl">
+                      <img
+                        src={char.character?.images?.jpg?.image_url}
+                        alt={char.character?.name}
+                        className="w-12 h-14 object-cover rounded-lg shrink-0"
+                      />
+                      <div className="flex flex-col justify-center min-w-0">
+                        <p className="font-semibold text-sm truncate">{char.character?.name}</p>
+                        <p className="text-xs text-muted-foreground">{char.role}</p>
+                      </div>
                     </div>
-                  </div>
-                ))
-              ) : (
-                <div className="text-center p-4 text-muted-foreground">No characters found.</div>
-              )}
+                  ))
+                : Array.from({ length: 4 }).map((_, i) => (
+                    <div key={i} className="h-16 skeleton-green rounded-xl" />
+                  ))}
             </div>
           </div>
         </div>
