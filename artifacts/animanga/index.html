@@ -3,22 +3,122 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
-    <title>AniManga Hub</title>
-    <meta name="description" content="AniManga Hub — built on Replit. Update this description to reflect the app." />
+    <title>NickPro — Watch Anime &amp; Read Manga</title>
+    <meta name="description" content="NickPro — Your premium anime streaming and manga reading platform. Watch the latest episodes and read thousands of manga chapters for free." />
+    <meta name="keywords" content="anime, manga, watch anime, read manga, NickPro, streaming, free anime" />
+    <meta name="author" content="NickPro" />
     <meta name="robots" content="index, follow" />
-    <meta property="og:title" content="AniManga Hub" />
-    <meta property="og:description" content="AniManga Hub — built on Replit. Update this description to reflect the app." />
+    <meta name="theme-color" content="#060c08" />
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="NickPro — Watch Anime &amp; Read Manga" />
+    <meta property="og:description" content="Your premium anime streaming and manga reading platform. Watch the latest episodes and read thousands of manga chapters for free." />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="NickPro" />
+    <meta property="og:image" content="/opengraph.jpg" />
+
+    <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="AniManga Hub" />
-    <meta name="twitter:description" content="AniManga Hub — built on Replit. Update this description to reflect the app." />
+    <meta name="twitter:title" content="NickPro — Watch Anime &amp; Read Manga" />
+    <meta name="twitter:description" content="Your premium anime streaming and manga reading platform." />
+    <meta name="twitter:image" content="/opengraph.jpg" />
+
+    <!-- Icons -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <meta name="apple-mobile-web-app-title" content="NickPro" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- Inline loading screen style — prevents white flash -->
+    <style>
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; background: #060c08; color: #e8f5e9; }
+      #root-loader {
+        position: fixed;
+        inset: 0;
+        background: #060c08;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        gap: 28px;
+        transition: opacity 0.4s ease, visibility 0.4s ease;
+      }
+      #root-loader.hidden { opacity: 0; visibility: hidden; }
+      .loader-logo {
+        font-family: 'Syne', sans-serif;
+        font-size: 42px;
+        font-weight: 800;
+        letter-spacing: -1px;
+        display: flex;
+        align-items: baseline;
+        gap: 0;
+      }
+      .loader-nick { color: #e8f5e9; }
+      .loader-pro {
+        color: #00e676;
+        text-shadow: 0 0 30px rgba(0,230,118,0.7), 0 0 60px rgba(0,230,118,0.3);
+      }
+      .loader-bar-track {
+        width: 160px;
+        height: 2px;
+        background: rgba(0,230,118,0.15);
+        border-radius: 99px;
+        overflow: hidden;
+      }
+      .loader-bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #00e676, #00b4d8);
+        border-radius: 99px;
+        animation: loader-progress 1.2s cubic-bezier(0.4,0,0.2,1) forwards;
+        box-shadow: 0 0 12px rgba(0,230,118,0.6);
+      }
+      @keyframes loader-progress {
+        0% { width: 0%; }
+        60% { width: 75%; }
+        100% { width: 100%; }
+      }
+      .loader-tagline {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 12px;
+        color: rgba(232,245,233,0.35);
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        font-weight: 600;
+        margin-top: -12px;
+      }
+    </style>
   </head>
   <body>
+    <!-- Instant loading screen -->
+    <div id="root-loader">
+      <div class="loader-logo">
+        <span class="loader-nick">Nick</span><span class="loader-pro">Pro</span>
+      </div>
+      <div class="loader-tagline">Premium Anime &amp; Manga</div>
+      <div class="loader-bar-track">
+        <div class="loader-bar-fill"></div>
+      </div>
+    </div>
+
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // Hide loader once React mounts
+      window.__hideLoader = function() {
+        var el = document.getElementById('root-loader');
+        if (el) {
+          el.classList.add('hidden');
+          setTimeout(function() { el.remove(); }, 500);
+        }
+      };
+    </script>
   </body>
 </html>

@@ -72,12 +72,22 @@ export function Home() {
         <HeroSkeleton />
       ) : heroAnime ? (
         <div className="relative w-full h-[62vh] md:h-[88vh] overflow-hidden">
+          {/* Ambient orb — adds cinematic color bloom on top of bg */}
+          <div
+            className="ambient-orb w-[600px] h-[400px] top-1/2 left-1/4 -translate-x-1/2 -translate-y-1/2 opacity-20"
+            style={{ background: "radial-gradient(ellipse, rgba(0,230,118,1) 0%, transparent 70%)" }}
+          />
+          <div
+            className="ambient-orb w-[400px] h-[300px] top-1/3 right-0 opacity-10"
+            style={{ background: "radial-gradient(ellipse, rgba(0,180,216,1) 0%, transparent 70%)" }}
+          />
+
           {/* Background image */}
           <motion.div
             key={heroIdx}
-            initial={{ opacity: 0, scale: 1.04 }}
+            initial={{ opacity: 0, scale: 1.06 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
+            transition={{ duration: 1, ease: [0.25, 0.1, 0.25, 1] }}
             className="absolute inset-0"
           >
             <img
@@ -85,8 +95,10 @@ export function Home() {
               alt={heroAnime.title}
               className="w-full h-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/55 to-transparent" />
-            <div className="absolute inset-0 bg-gradient-to-r from-background via-background/40 to-transparent" />
+            {/* Multi-layer cinematic gradients */}
+            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-background/10" />
+            <div className="absolute inset-0 bg-gradient-to-r from-background/90 via-background/30 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-transparent to-transparent" />
           </motion.div>
 
           {/* Content */}

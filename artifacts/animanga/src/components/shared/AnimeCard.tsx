@@ -16,7 +16,7 @@ export function AnimeCard({ anime, rank }: AnimeCardProps) {
       <motion.div
         whileHover={{ y: -4 }}
         transition={{ type: "spring", stiffness: 400, damping: 25 }}
-        className="group relative rounded-xl overflow-hidden bg-card border border-border cursor-pointer flex flex-col h-full"
+        className="group relative rounded-xl overflow-hidden bg-card border border-border cursor-pointer flex flex-col h-full card-flare"
         style={{ boxShadow: "0 2px 8px rgba(0,0,0,0.4)" }}
       >
         {/* ── Cover image ── */}
