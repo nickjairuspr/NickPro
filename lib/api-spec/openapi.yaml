@@ -1,22 +1,29 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AniManga Hub API - unified anime & manga platform
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: anime
+    description: Anime operations
+  - name: manga
+    description: Manga operations
+  - name: search
+    description: Search operations
+  - name: bookmarks
+    description: Bookmark operations
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +31,746 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /anime/trending:
+    get:
+      operationId: getTrendingAnime
+      tags: [anime]
+      summary: Get trending anime
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20 }
+      responses:
+        "200":
+          description: Trending anime list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnimeListResponse"
+
+  /anime/popular:
+    get:
+      operationId: getPopularAnime
+      tags: [anime]
+      summary: Get popular anime
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20 }
+      responses:
+        "200":
+          description: Popular anime list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnimeListResponse"
+
+  /anime/recent:
+    get:
+      operationId: getRecentAnime
+      tags: [anime]
+      summary: Get recently updated anime
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20 }
+      responses:
+        "200":
+          description: Recent anime list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnimeListResponse"
+
+  /anime/search:
+    get:
+      operationId: searchAnime
+      tags: [search, anime]
+      summary: Search anime by query
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: genre
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnimeListResponse"
+
+  /anime/{id}:
+    get:
+      operationId: getAnimeById
+      tags: [anime]
+      summary: Get anime details by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Anime detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnimeDetail"
+        "404":
+          description: Not found
+
+  /anime/{id}/episodes:
+    get:
+      operationId: getAnimeEpisodes
+      tags: [anime]
+      summary: Get episodes for an anime
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Episode list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EpisodeListResponse"
+
+  /anime/{id}/characters:
+    get:
+      operationId: getAnimeCharacters
+      tags: [anime]
+      summary: Get characters and voice actors for an anime
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Character list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CharacterListResponse"
+
+  /anime/genres:
+    get:
+      operationId: getAnimeGenres
+      tags: [anime]
+      summary: Get list of anime genres
+      responses:
+        "200":
+          description: Genre list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenreListResponse"
+
+  /anime/genre/{genreId}:
+    get:
+      operationId: getAnimeByGenre
+      tags: [anime]
+      summary: Get anime by genre
+      parameters:
+        - name: genreId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Anime list by genre
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnimeListResponse"
+
+  /manga/trending:
+    get:
+      operationId: getTrendingManga
+      tags: [manga]
+      summary: Get trending manga
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20 }
+      responses:
+        "200":
+          description: Trending manga list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MangaListResponse"
+
+  /manga/popular:
+    get:
+      operationId: getPopularManga
+      tags: [manga]
+      summary: Get popular manga
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20 }
+      responses:
+        "200":
+          description: Popular manga list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MangaListResponse"
+
+  /manga/recent:
+    get:
+      operationId: getRecentManga
+      tags: [manga]
+      summary: Get recently updated manga
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20 }
+      responses:
+        "200":
+          description: Recent manga list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MangaListResponse"
+
+  /manga/search:
+    get:
+      operationId: searchManga
+      tags: [search, manga]
+      summary: Search manga by query
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: type
+          in: query
+          schema: { type: string, enum: [manga, manhwa, manhua] }
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MangaListResponse"
+
+  /manga/{id}:
+    get:
+      operationId: getMangaById
+      tags: [manga]
+      summary: Get manga details by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Manga detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MangaDetail"
+        "404":
+          description: Not found
+
+  /manga/{id}/chapters:
+    get:
+      operationId: getMangaChapters
+      tags: [manga]
+      summary: Get chapter list for a manga
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Chapter list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChapterListResponse"
+
+  /manga/chapter/{chapterId}/pages:
+    get:
+      operationId: getMangaChapterPages
+      tags: [manga]
+      summary: Get pages for a chapter
+      parameters:
+        - name: chapterId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Chapter pages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChapterPagesResponse"
+
+  /manga/genres:
+    get:
+      operationId: getMangaGenres
+      tags: [manga]
+      summary: Get list of manga genres
+      responses:
+        "200":
+          description: Genre list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenreListResponse"
+
+  /search:
+    get:
+      operationId: searchAll
+      tags: [search]
+      summary: Search across both anime and manga
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string }
+        - name: type
+          in: query
+          schema: { type: string, enum: [anime, manga, all], default: all }
+      responses:
+        "200":
+          description: Combined search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnifiedSearchResponse"
+
+  /bookmarks:
+    get:
+      operationId: getBookmarks
+      tags: [bookmarks]
+      summary: Get all bookmarks
+      responses:
+        "200":
+          description: Bookmark list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookmarkListResponse"
+    post:
+      operationId: addBookmark
+      tags: [bookmarks]
+      summary: Add a bookmark
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookmarkInput"
+      responses:
+        "201":
+          description: Bookmark created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bookmark"
+
+  /bookmarks/{id}:
+    delete:
+      operationId: removeBookmark
+      tags: [bookmarks]
+      summary: Remove a bookmark
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted
+
+  /homepage:
+    get:
+      operationId: getHomepage
+      tags: [anime, manga]
+      summary: Get all data needed for the homepage in one call
+      responses:
+        "200":
+          description: Homepage data bundle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HomepageData"
+
+  /image-proxy:
+    get:
+      operationId: proxyImage
+      tags: [manga]
+      summary: Proxy image to bypass hotlink protection
+      parameters:
+        - name: url
+          in: query
+          required: true
+          schema: { type: string }
+        - name: referer
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Proxied image binary
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
-        status:
-          type: string
-      required:
-        - status
+        status: { type: string }
 
+    AnimeItem:
+      type: object
+      required: [mal_id, title, images]
+      properties:
+        mal_id: { type: integer }
+        title: { type: string }
+        title_english: { type: ["string", "null"] }
+        images:
+          type: object
+          properties:
+            jpg:
+              type: object
+              properties:
+                image_url: { type: string }
+                large_image_url: { type: ["string", "null"] }
+        score: { type: ["number", "null"] }
+        episodes: { type: ["integer", "null"] }
+        status: { type: ["string", "null"] }
+        type: { type: ["string", "null"] }
+        genres:
+          type: array
+          items:
+            type: object
+            properties:
+              mal_id: { type: integer }
+              name: { type: string }
+        synopsis: { type: ["string", "null"] }
+        aired:
+          type: object
+          properties:
+            from: { type: ["string", "null"] }
+        year: { type: ["integer", "null"] }
+        rating: { type: ["string", "null"] }
+        popularity: { type: ["integer", "null"] }
+
+    AnimeDetail:
+      allOf:
+        - $ref: "#/components/schemas/AnimeItem"
+        - type: object
+          properties:
+            trailer:
+              type: object
+              properties:
+                youtube_id: { type: ["string", "null"] }
+            studios:
+              type: array
+              items:
+                type: object
+                properties:
+                  name: { type: string }
+            background: { type: ["string", "null"] }
+            duration: { type: ["string", "null"] }
+            source: { type: ["string", "null"] }
+            members: { type: ["integer", "null"] }
+
+    AnimeListResponse:
+      type: object
+      required: [data, pagination]
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/AnimeItem" }
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+
+    Episode:
+      type: object
+      required: [mal_id]
+      properties:
+        mal_id: { type: integer }
+        title: { type: ["string", "null"] }
+        episode: { type: ["integer", "null"] }
+        aired: { type: ["string", "null"] }
+        score: { type: ["number", "null"] }
+        filler: { type: ["boolean", "null"] }
+        recap: { type: ["boolean", "null"] }
+
+    EpisodeListResponse:
+      type: object
+      required: [data, pagination]
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Episode" }
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+
+    Character:
+      type: object
+      properties:
+        character:
+          type: object
+          properties:
+            mal_id: { type: integer }
+            name: { type: string }
+            images:
+              type: object
+              properties:
+                jpg:
+                  type: object
+                  properties:
+                    image_url: { type: string }
+        role: { type: string }
+        voice_actors:
+          type: array
+          items:
+            type: object
+            properties:
+              person:
+                type: object
+                properties:
+                  mal_id: { type: integer }
+                  name: { type: string }
+                  images:
+                    type: object
+              language: { type: string }
+
+    CharacterListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Character" }
+
+    MangaItem:
+      type: object
+      required: [id, title]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        coverImage: { type: string }
+        score: { type: ["number", "null"] }
+        chapters: { type: ["integer", "null"] }
+        status: { type: ["string", "null"] }
+        type: { type: ["string", "null"] }
+        genres:
+          type: array
+          items: { type: string }
+        description: { type: ["string", "null"] }
+        year: { type: ["integer", "null"] }
+        latestChapter: { type: ["string", "null"] }
+        latestChapterDate: { type: ["string", "null"] }
+
+    MangaDetail:
+      allOf:
+        - $ref: "#/components/schemas/MangaItem"
+        - type: object
+          properties:
+            authors:
+              type: array
+              items: { type: string }
+            altTitles:
+              type: array
+              items: { type: string }
+            tags:
+              type: array
+              items: { type: string }
+            links:
+              type: object
+              additionalProperties: { type: string }
+
+    MangaListResponse:
+      type: object
+      required: [data, pagination]
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/MangaItem" }
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+
+    Chapter:
+      type: object
+      required: [id, chapter]
+      properties:
+        id: { type: string }
+        chapter: { type: string }
+        title: { type: ["string", "null"] }
+        publishedAt: { type: ["string", "null"] }
+        pages: { type: ["integer", "null"] }
+
+    ChapterListResponse:
+      type: object
+      required: [data, pagination]
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Chapter" }
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+
+    ChapterPage:
+      type: object
+      required: [page, url]
+      properties:
+        page: { type: integer }
+        url: { type: string }
+        proxiedUrl: { type: string }
+
+    ChapterPagesResponse:
+      type: object
+      required: [data, chapter]
+      properties:
+        chapter:
+          type: object
+          properties:
+            id: { type: string }
+            chapter: { type: string }
+            title: { type: ["string", "null"] }
+            mangaId: { type: string }
+            mangaTitle: { type: ["string", "null"] }
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/ChapterPage" }
+
+    Genre:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        count: { type: ["integer", "null"] }
+
+    GenreListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Genre" }
+
+    UnifiedSearchResult:
+      type: object
+      required: [id, title, type, contentType]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        coverImage: { type: string }
+        type: { type: string }
+        contentType: { type: string, enum: [anime, manga] }
+        score: { type: ["number", "null"] }
+        genres:
+          type: array
+          items: { type: string }
+
+    UnifiedSearchResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/UnifiedSearchResult" }
+        total: { type: integer }
+
+    Bookmark:
+      type: object
+      required: [id, contentId, contentType, title]
+      properties:
+        id: { type: string }
+        contentId: { type: string }
+        contentType: { type: string, enum: [anime, manga] }
+        title: { type: string }
+        coverImage: { type: ["string", "null"] }
+        addedAt: { type: string }
+        progress: { type: ["string", "null"] }
+
+    BookmarkInput:
+      type: object
+      required: [contentId, contentType, title]
+      properties:
+        contentId: { type: string }
+        contentType: { type: string, enum: [anime, manga] }
+        title: { type: string }
+        coverImage: { type: string }
+        progress: { type: string }
+
+    BookmarkListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Bookmark" }
+
+    HomepageData:
+      type: object
+      required: [trendingAnime, popularAnime, recentManga, trendingManga]
+      properties:
+        trendingAnime:
+          type: array
+          items: { $ref: "#/components/schemas/AnimeItem" }
+        popularAnime:
+          type: array
+          items: { $ref: "#/components/schemas/AnimeItem" }
+        recentManga:
+          type: array
+          items: { $ref: "#/components/schemas/MangaItem" }
+        trendingManga:
+          type: array
+          items: { $ref: "#/components/schemas/MangaItem" }
+
+    Pagination:
+      type: object
+      required: [currentPage, hasNextPage]
+      properties:
+        currentPage: { type: integer }
+        hasNextPage: { type: boolean }
+        total: { type: ["integer", "null"] }
+        lastPage: { type: ["integer", "null"] }
